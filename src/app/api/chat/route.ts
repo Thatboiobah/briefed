@@ -1,43 +1,56 @@
-import { streamText } from "ai";
-import { createMemfork } from "@memfork/vercel-ai";
-import { openai } from "@ai-sdk/openai";
-import { getMemForksClient } from "@/lib/memfork";
+import { google } from "@ai-sdk/google";
+import { withMemForks } from "@memfork/vercel-ai";
+import { streamText, type Message } from "ai";
+import { formatRecalledContext, recallFacts } from "@/lib/memfork";
 
-const memfork = createMemfork({
-  client: openai,
-});
+export const maxDuration = 60;
 
-const VALID_BRANCHES = ["life/career", "life/health", "life/finance", "life/travel"];
+interface ChatRequest {
+  messages: Message[];
+  branch?: string;
+}
 
 export async function POST(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const branch = searchParams.get("branch");
+  const { messages, branch = "main" } = (await req.json()) as ChatRequest;
 
-  // Validate branch is locked and from the allowed list
-  if (!branch || !VALID_BRANCHES.includes(branch)) {
-    return new Response(JSON.stringify({ error: "Invalid branch" }), {
-      status: 400,
-    });
-  }
+  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  const query =
+    typeof lastUser?.content === "string"
+      ? lastUser.content
+      : branch;
 
-  const { messages } = await req.json();
+  const recalled = await recallFacts(query, branch).catch((err) => {
+    console.error("[memfork] recall failed:", err);
+    return [];
+  });
+  const recalledContext = formatRecalledContext(branch, recalled);
 
-  try {
-    const client = await getMemForksClient();
-    
-    // Ensure branch exists
-    await client.branch(branch, { from: "main" });
-  } catch (err) {
-    // Branch likely already exists, continue
-    console.log("Branch creation:", err instanceof Error ? err.message : String(err));
-  }
-
-  const result = streamText({
-    model: memfork("gpt-4o-mini", { branch }),
-    messages,
-    system:
-      "You are a helpful life coach assistant. Provide thoughtful, actionable advice relevant to the domain being discussed.",
+  const model = withMemForks(google("gemini-2.0-flash"), {
+    branch,
+    recallLimit: 0,
+    autoCommit: true,
   });
 
-  return result.toDataStreamResponse();
+  const systemParts: string[] = [
+    "You are a helpful assistant with persistent memory via MemForks. " +
+      "When the user shares facts about themselves (name, project, preferences, decisions), " +
+      "acknowledge and restate them explicitly in your reply so they are captured in memory. " +
+      "Facts recalled from prior sessions are provided below — treat them as established context " +
+      "and reference them naturally without hedging.",
+  ];
+  if (recalledContext) systemParts.push(recalledContext);
+
+  const result = streamText({
+    model,
+    messages,
+    system: systemParts.join("\n\n"),
+    experimental_generateMessageId: () => crypto.randomUUID(),
+  });
+
+  return result.toDataStreamResponse({
+    headers: {
+      "X-MemForks-Branch": branch,
+      "X-MemForks-Recalled": encodeURIComponent(JSON.stringify(recalled)),
+    },
+  });
 }
