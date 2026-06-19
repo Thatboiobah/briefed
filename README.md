@@ -1,36 +1,121 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Briefed
 
-## Getting Started
+**Every version of your life, briefed.**
 
-First, run the development server:
+Briefed is a personal AI chief of staff that gives each area of your life — career, health, finance, and travel — its own private memory branch. Each branch learns and remembers only what matters to that domain. When a preference proves durable and safe to share, you explicitly promote it into your shared baseline memory, and every branch instantly benefits from it.
+
+Built on [MemForks](https://memforks.dev) — git-style branching memory for AI agents — Briefed demonstrates real branch divergence and live merging inside a usable product, not just a backend demo.
+
+---
+
+## The problem
+
+A single AI assistant with one memory either:
+- Knows too little (forgets context between domains), or
+- Knows too much (your travel agent suddenly knows your therapy notes)
+
+Briefed solves this by giving every life domain its own memory branch, with a deliberate, user-controlled process for sharing only what should be shared.
+
+---
+
+## How it works
+
+1. **`life/main`** holds safe, global preferences — things true across your whole life, like "I prefer concise summaries" or "I do deep work in the mornings."
+2. **Domain branches** (`life/career`, `life/health`, `life/finance`, `life/travel`) fork from `life/main` and diverge as you chat with each one. The travel branch learns your passport constraints and airline preferences; the health branch learns your workout routine — neither leaks into the other.
+3. **Promotion** lets you selectively merge specific facts from a domain branch into `life/main`. Once merged, *every* branch can recall that fact — visibly changing what they know.
+
+This satisfies the core MemForks requirement: two branches can answer the same question differently, and a merge visibly changes what a branch knows afterward.
+
+---
+
+## Screens
+
+- **Life Dashboard** — cards for each domain branch (Career, Health, Finance, Travel)
+- **Domain Assistant** — a chat scoped to a single branch, e.g. `/chat/travel`
+- **Privacy Boundary** — shows what a branch knows that `life/main` doesn't
+- **Promote Preference** — lets the user select facts from a domain branch and merge them into `life/main`
+
+---
+
+## Tech stack
+
+- [Next.js](https://nextjs.org) (App Router) + TypeScript + Tailwind CSS
+- [MemForks](https://memforks.dev) (`@memfork/core`, `@memfork/vercel-ai`) — branching memory, semantic recall, merge
+- [Vercel AI SDK](https://sdk.vercel.ai) (`ai`, `@ai-sdk/react`) — chat streaming
+- [Google Gemini](https://ai.google.dev) (`@ai-sdk/google`) — model provider
+- MemWal (Walrus storage) + Sui — underlying memory storage, sponsored gas
+
+---
+
+## Getting started
+
+### Prerequisites
+- Node.js 22.13.0 or newer
+- A [Google AI Studio](https://aistudio.google.com) API key (free tier)
+
+### Setup
+
+```bash
+git clone https://github.com/YOUR-USERNAME/briefed.git
+cd briefed
+npm install
+```
+
+Provision your MemForks memory tree:
+
+```bash
+npm install -g @memfork/cli
+memfork init --quick
+memfork doctor --env
+```
+
+Create a `.env.local` file in the project root and paste in:
+- The output from `memfork doctor --env`
+- `GOOGLE_GENERATIVE_AI_API_KEY=your-key-here`
+
+Run the app:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Demo
 
-## Learn More
+A 60-second walkthrough showing:
+1. The Travel and Health branches answering "what do you know about me?" differently
+2. Promoting a durable preference from a domain branch into `life/main`
+3. `life/main` answering the same question with new, merged knowledge
 
-To learn more about Next.js, take a look at the following resources:
+[Loom link here]
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## MemForks requirement
 
-## Deploy on Vercel
+Domain-specific and sensitive memories (passport details, workout routines, financial specifics) stay strictly branch-scoped. Only explicitly promoted, durable, cross-cutting preferences ever merge into `life/main`. Nothing crosses a branch boundary without the user's deliberate action.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project structure
+
+```
+src/
+  app/
+    page.tsx                  # Life Dashboard
+    chat/[domain]/page.tsx    # Domain Assistant (branch-scoped chat)
+    api/
+      chat/route.ts           # Branch-scoped chat endpoint (MemForks + Gemini)
+      merge/route.ts          # Promotion / merge endpoint
+  lib/
+    memfork.ts                # Recall + formatting helpers
+```
+
+---
+
+## License
+
+MIT
