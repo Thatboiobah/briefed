@@ -1,26 +1,38 @@
-@import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #0b0e14;
+  color: #e1e2ec;
+}
+
+.card-glow-primary:hover {
+  box-shadow: 0 0 40px -10px rgba(173, 198, 255, 0.15);
+  border-color: rgba(173, 198, 255, 0.3);
+}
+.card-glow-secondary:hover {
+  box-shadow: 0 0 40px -10px rgba(78, 222, 163, 0.15);
+  border-color: rgba(78, 222, 163, 0.3);
+}
+.card-glow-tertiary:hover {
+  box-shadow: 0 0 40px -10px rgba(255, 185, 95, 0.15);
+  border-color: rgba(255, 185, 95, 0.3);
+}
+.card-glow-error:hover {
+  box-shadow: 0 0 40px -10px rgba(255, 180, 171, 0.15);
+  border-color: rgba(255, 180, 171, 0.3);
+}
+
+.search-focus-glow:focus-within {
+  border-color: #adc6ff;
+  box-shadow: 0 0 0 2px rgba(173, 198, 255, 0.2);
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

@@ -1,23 +1,25 @@
+// src/app/api/chat/route.ts
 import { google } from "@ai-sdk/google";
 import { withMemForks } from "@memfork/vercel-ai";
 import { streamText, type Message } from "ai";
 import { formatRecalledContext, recallFacts } from "@/lib/memfork";
+import { MAIN_BRANCH } from "@/lib/branches";
 
 export const maxDuration = 60;
 
 interface ChatRequest {
   messages: Message[];
-  branch?: string;
 }
 
 export async function POST(req: Request) {
-  const { messages, branch = "main" } = (await req.json()) as ChatRequest;
+  const { searchParams } = new URL(req.url);
+  const branch = searchParams.get("branch") || MAIN_BRANCH;
+
+  const { messages } = (await req.json()) as ChatRequest;
 
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
   const query =
-    typeof lastUser?.content === "string"
-      ? lastUser.content
-      : branch;
+    typeof lastUser?.content === "string" ? lastUser.content : branch;
 
   const recalled = await recallFacts(query, branch).catch((err) => {
     console.error("[memfork] recall failed:", err);
